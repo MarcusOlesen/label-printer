@@ -22,22 +22,24 @@ from .parsing import format_dkk, split_name
 # Fonts
 # ---------------------------------------------------------------------------
 
-# Calibri matches the old Word labels; Arial and ReportLab's built-in
-# Helvetica are fallbacks for machines without it.
-_FONT_CANDIDATES = [("calibri.ttf", "calibrib.ttf"), ("arial.ttf", "arialbd.ttf")]
-FONT, FONT_BOLD = "Helvetica", "Helvetica-Bold"
+# Calibri matches the old Word labels. Carlito, which is included for the Mac,
+# is drawn to take up exactly the same room.
+FONT, FONT_BOLD = "LabelFont", "LabelFont-Bold"
+CALIBRI = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+CARLITO = Path(__file__).parent / "assets" / "fonts"
+
+
+def font_files() -> tuple[Path, Path]:
+    regular, bold = CALIBRI / "calibri.ttf", CALIBRI / "calibrib.ttf"
+    if regular.exists() and bold.exists():
+        return regular, bold
+    return CARLITO / "Carlito-Regular.ttf", CARLITO / "Carlito-Bold.ttf"
 
 
 def register_fonts() -> None:
-    """Use the first available Windows font pair instead of Helvetica."""
-    global FONT, FONT_BOLD
-    font_dir = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
-    for regular, bold in _FONT_CANDIDATES:
-        if (font_dir / regular).exists() and (font_dir / bold).exists():
-            pdfmetrics.registerFont(TTFont("LabelFont", str(font_dir / regular)))
-            pdfmetrics.registerFont(TTFont("LabelFont-Bold", str(font_dir / bold)))
-            FONT, FONT_BOLD = "LabelFont", "LabelFont-Bold"
-            return
+    regular, bold = font_files()
+    pdfmetrics.registerFont(TTFont(FONT, str(regular)))
+    pdfmetrics.registerFont(TTFont(FONT_BOLD, str(bold)))
 
 
 # ---------------------------------------------------------------------------
@@ -268,12 +270,12 @@ def draw_label_big_price(c: Canvas, x, y, w, h, label: Label) -> None:
 
 DrawFunction = Callable[[Canvas, float, float, float, float, Label], None]
 
-# key -> (name shown in the GUI, draw function)
+# key -> (name shown in the window, draw function)
 LAYOUTS: dict[str, tuple[str, DrawFunction]] = {
     "classic": ("Klassisk", draw_label_classic),
     "classic_clean": ("Klassisk – pæne navne", draw_label_classic_clean),
     "modern": ("Moderne", draw_label_modern),
     "big_price": ("Stor pris", draw_label_big_price),
 }
-# The factory default. Users can save another one from the GUI (settings.py).
+# Until the user chooses another one, which is then remembered (settings.py)
 DEFAULT_LAYOUT = "classic"

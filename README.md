@@ -1,76 +1,83 @@
 # Label Printer
 
-A small Windows desktop app that turns rows copied from a Google Sheet into printable price labels
-for a furniture outlet: paste the rows, check them, and get a PDF with two labels per A4 sheet, ready
-to be cut in half.
+A desktop app for Windows and the Mac that turns rows copied from a Google Sheet into price labels
+for a furniture outlet: paste the rows, check them, and get a PDF with two labels on each A4 sheet,
+ready to be cut in half.
 
-![Label Printer with pasted rows, a live preview and the layout options](docs/images/label-printer.png)
+![Label Printer with pasted rows, the selected row's label, and the layouts](docs/images/label-printer.png)
 
-It is the second half of a two-step workflow. [Label Miner](https://github.com/MarcusOlesen/label-miner) reads the labels
-on photos of incoming items and fills the shop's Google Sheet; Label Printer prints the price labels
-from that sheet.
+It is the second half of the shop's work with new items.
+[Label Miner](https://github.com/MarcusOlesen/label-miner) reads the labels on photos of the items
+and fills the sheet; the shop sets its prices there; Label Printer prints the price labels.
 
-## Features
+## Download
 
-- **Paste straight from Google Sheets.** Rows are pasted into a spreadsheet grid in the sheet's column
-  order and can be edited in place.
-- **Robust price reading.** Prices typed by hand come in many shapes: `1.699 kr`, `~1699`,
-  `8.999 kr (11.999 kr)`, `1234 4321`, `OBS: delvis vare (del 1/3)`. The parser handles all of them.
-- **Validation you can see.** Incomplete rows are shown in red and skipped, missing recommended
-  prices are shown in yellow, and a live preview shows the selected row as it will print.
-- **Four layouts.** "Klassisk" reproduces the shop's old hand-made Word labels; the others split
-  long product names into a bold title and smaller details.
+These always download the [latest release](https://github.com/MarcusOlesen/label-printer/releases/latest):
 
-  ![The four label layouts](docs/images/layouts.png)
-- **Print-ready PDF.** Each label fills exactly half an A4 page. The PDF asks the print dialog to
-  default to "actual size", so the cut line stays in the middle.
-- **Help built in.** A Danish user manual, generated from screenshots of the real app, opens from
-  the "? Hjælp" button.
-- **Headless mode** for scripting and testing: `python -m label_printer --paste rows.tsv --out labels.pdf`.
+- **Windows:** [Label-Printer-Setup.exe](https://github.com/MarcusOlesen/label-printer/releases/latest/download/Label-Printer-Setup.exe)
+- **Mac** with an Apple chip (M1 or newer): [Label-Printer-Mac.dmg](https://github.com/MarcusOlesen/label-printer/releases/latest/download/Label-Printer-Mac.dmg)
 
-The user interface is in Danish, as the app is used in a Danish shop. Code, comments and docs are
-in English.
+The programs aren't signed with a paid certificate, so Windows and the Mac both warn the first time.
+The downloads page and the [manual](docs/Label-Printer-Vejledning.pdf) (in Danish) say what to click.
+[CHANGELOG.md](CHANGELOG.md) lists what is new in each version.
+
+## What it does
+
+- **Takes rows straight from Google Sheets.** The sheet's column names and the batch's name are left
+  out, and a selection that is too narrow is refused instead of printed wrong. Every cell can be
+  corrected in place, and a copied column of prices fills in downwards.
+- **Reads prices as people write them:** `1.699 kr`, `~1699`, `8.999 kr (11.999 kr)`, `1234 4321`,
+  `OBS: delvis vare (del 1/3)`. The price it read is shown under the text.
+- **Shows what is missing.** Rows without a number, a name or a price are marked and not printed.
+  The selected row's label is shown as it will be printed.
+- **Four layouts.** "Klassisk" looks like the shop's old labels from Word. The others split long
+  product names into a title and smaller details.
+
+  ![The four layouts](docs/images/layouts.png)
+- **A PDF to cut in half.** Each label fills exactly half an A4 page, and the PDF asks the print
+  dialog for "actual size".
+- **Also without a window:** `python -m label_printer --paste rows.tsv --out labels.pdf`.
+
+The app and its manual are in Danish, for the shop's staff. Code, comments and docs are in English.
 
 ## Project layout
 
 ```
 src/label_printer/
-  model.py      the Label data class and the sheet's column layout
-  parsing.py    prices, rows and product names (pure functions)
-  layouts.py    the four label designs, drawn with ReportLab
-  pdf.py        the two-labels-per-page PDF and preview images
-  settings.py   the user's default layout (%APPDATA%)
-  gui.py        the Tkinter window (tksheet grid, preview, options)
-  __main__.py   entry point and headless mode
-tests/          pytest: parsing, PDF output, layouts, CLI
-docs/manual/    generator for the Danish user manual (screenshots + PDF)
-packaging/      PyInstaller spec, Inno Setup installer, build script, icon
+  model.py      the Label data class and the sheet's columns
+  parsing.py    prices, rows and product names
+  layouts.py    the four layouts, drawn with ReportLab
+  pdf.py        the PDF with two labels per page, and the picture of one label
+  settings.py   what the user has chosen
+  system.py     what differs between Windows and the Mac (mac.py: its own calls)
+  error_log.py  errors, written to a file beside the settings
+  web/          the window: app.py (what the page can ask for), server.py, static/ (the page)
+  __main__.py   the command line
+tests/          pytest
+tools/          the check of a built program, and the text of a release
+docs/manual/    makes the Danish manual, with screenshots of the real app
+packaging/      PyInstaller, the Windows installer, the Mac's disk image, the icons
 ```
+
+The window is a web page shown by [pywebview](https://pywebview.flowrl.com/), in WebView2 on Windows
+and WebKit on the Mac. Its design is shared with Label Miner.
 
 ## Getting started
 
-Requires Python 3.10+ on Windows. Everything except the manual's screenshots also works elsewhere.
+Requires Python 3.10 or newer, on Windows or a Mac.
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
-pip install -e .[dev]
+pip install -r requirements.txt
+pip install -e . --no-deps
 python -m label_printer          # start the app
 pytest                           # run the tests
-ruff check . && ruff format --check .
+ruff check .
+ruff format --check .
 ```
 
-## Building the installer
-
-```powershell
-pip install -e .[build]
-winget install --id JRSoftware.InnoSetup -e
-powershell -File packaging\build.ps1
-```
-
-This builds the manual, freezes the app with PyInstaller (`dist\Label-Printer\`) and packages
-it with Inno Setup into `build\installer\Label-Printer-Setup.exe`. That is a per-user install with
-no admin rights needed, a Danish installer, and in-place upgrades.
+How to release a version, build the manual and build the programs is in [AGENTS.md](AGENTS.md).
 
 ## History
 

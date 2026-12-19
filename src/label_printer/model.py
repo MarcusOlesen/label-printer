@@ -19,8 +19,8 @@ class Label:
     """One pasted row, parsed.
 
     A row with ``problems`` is incomplete and is not printed; ``warnings``
-    are printed anyway but flagged in the GUI. ``bad_cols`` / ``warn_cols``
-    tell the GUI which cells to highlight.
+    are printed anyway but shown in the window. ``bad_cols`` / ``warn_cols``
+    are the cells they are about.
     """
 
     varenr: str

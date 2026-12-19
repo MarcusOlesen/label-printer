@@ -5,4 +5,4 @@ Rows are pasted in the column order that Label Miner exports (see
 across the middle.
 """
 
-__version__ = "4.3"
+__version__ = "5.0"

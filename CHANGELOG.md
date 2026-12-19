@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0 - 2026-12-19
+- A new window, with the same look as Label Miner: the rows, the selected row's label, the layouts
+  and "Lav PDF" in one place. Light, dark, or as the computer is set.
+- A version for the Mac (M1 or newer).
+- Pasting leaves out the sheet's column names and the batch's name, and says so when the selection
+  doesn't reach "Pris pr stk".
+- New rows replace the old ones. "Behold begge" keeps both, and "Fortryd" undoes it.
+- A price read from a longer text is shown under the text.
+- The choices of layout, one label per piece, and cut line are remembered.
+- A new manual, with the four steps of everyday use first.
+- The programs are built, checked and published by GitHub, with links that always give the latest.
+
 ## 4.3 - 2026-09-25
 - Fractions like "del 1/3" are ignored when reading prices, so "OBS: delvis vare (del 1/3)" no
   longer gives a price of 3.

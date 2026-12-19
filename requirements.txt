@@ -1,8 +1,21 @@
-# Pinned versions of a known-good environment, used for the Windows build.
-# Development: pip install -e .[dev]
-reportlab==5.0.1
-tksheet==7.6.0
-pypdfium2==5.13.0
+# The exact versions Label Printer is built and tested with.
+#   pip install -r requirements.txt && pip install -e . --no-deps
+
+# Runtime
+bottle==0.13.5
+cffi==2.1.1; sys_platform == "win32"
+charset-normalizer==3.5.3
+clr_loader==0.3.1; sys_platform == "win32"
 pillow==12.3.0
-sv_ttk==2.6.1
+proxy_tools==0.1.0
+pypdfium2==5.13.0
+pythonnet==3.2.1; sys_platform == "win32"
+pywebview==6.2.1
+reportlab==5.0.1
+typing_extensions==4.16.0
+
+# Development and build
+pytest==9.2.0
+ruff==0.17.8
 pyinstaller==6.22.2
+pyinstaller-hooks-contrib==2026.7

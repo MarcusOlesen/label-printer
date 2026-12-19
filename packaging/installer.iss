@@ -1,13 +1,14 @@
 ﻿; Inno Setup script: dist\Label-Printer\ -> build\installer\Label-Printer-Setup.exe
 ;
-; Run packaging\build.ps1, which builds the manual, the app and this installer.
+; Run packaging\build.ps1, which builds the app and this installer.
 ; Per-user install (no admin password), Danish, Start Menu entry, desktop
 ; shortcut and a normal uninstaller.
 ; Saved as UTF-8 with BOM: without it Inno Setup reads the Danish letters wrongly.
 
 #define MyAppName "Label Printer"
-; Keep in sync with __version__ in src\label_printer\__init__.py.
-#define MyAppVersion "4.3"
+#ifndef MyAppVersion
+  #error Run packaging\build.ps1, which passes the version
+#endif
 #define MyAppExeName "Label-Printer.exe"
 
 [Setup]
@@ -32,6 +33,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 ; Close a running Label Printer before upgrading it.
 CloseApplications=yes
+; Refreshes Windows' icon cache, so the shortcuts pick up a changed icon
+ChangesAssociations=yes
 
 [Languages]
 Name: "danish"; MessagesFile: "compiler:Languages\Danish.isl"
@@ -42,9 +45,8 @@ Name: "desktopicon"; Description: "Opret genvej på skrivebordet"; GroupDescript
 
 [Files]
 Source: "{#SourcePath}..\dist\Label-Printer\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
-; The manual, built by docs\manual\make_manual.py. The "? Hjælp" button in the
-; app looks for it next to Label-Printer.exe.
-Source: "{#SourcePath}..\build\Label-Printer-Vejledning.pdf"; DestDir: "{app}"; Flags: ignoreversion
+; For the shortcut in the Start menu; the app has its own copy
+Source: "{#SourcePath}..\docs\Label-Printer-Vejledning.pdf"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
 ; Remove the previous version's program files first, so stale libraries from

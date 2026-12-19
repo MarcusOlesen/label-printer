@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "label-printer"
-version = "4.3"
+dynamic = ["version"]
 description = "Turns rows pasted from a Google Sheet into printable price labels (two per A4 page)."
 readme = "README.md"
 license = "MIT"
@@ -13,10 +13,9 @@ authors = [{ name = "Marcus Olesen" }]
 requires-python = ">=3.10"
 dependencies = [
     "reportlab>=4",
-    "tksheet>=7",
-    "pypdfium2>=4",  # label preview in the GUI
+    "pypdfium2>=4",  # the label in the window
     "Pillow>=10",
-    "sv-ttk>=2",  # dark theme
+    "pywebview>=6.2",  # the window
 ]
 
 [project.optional-dependencies]
@@ -26,11 +25,14 @@ build = ["pyinstaller>=6"]
 [project.scripts]
 label-printer = "label_printer.__main__:main"
 
+[tool.setuptools.dynamic]
+version = { attr = "label_printer.__version__" }
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-label_printer = ["assets/*.ico"]
+label_printer = ["assets/*.ico", "assets/fonts/*", "web/static/*", "web/static/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

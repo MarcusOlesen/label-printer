@@ -6,6 +6,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Build output (manual PDF, screenshots, PyInstaller, installer)
+# Build output (screenshots, PyInstaller, installers)
 build/
 dist/

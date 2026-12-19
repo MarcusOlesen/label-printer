@@ -3,6 +3,7 @@
 import io
 from os import PathLike
 
+import pypdfium2
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
@@ -31,7 +32,7 @@ def build_pdf(
     half = page_h / 2
     items = expand(labels, per_stk)
     c = canvas.Canvas(str(path), pagesize=A4)
-    c.setTitle("Etiketter")
+    c.setTitle("Labels")
     # Default the print dialog to "Actual size": "Fit to page" would shrink
     # the labels and move the cut line.
     c.setViewerPreference("PrintScaling", "None")
@@ -55,12 +56,7 @@ def build_pdf(
 
 
 def render_label_image(label: Label, width_px: int, layout: str = DEFAULT_LAYOUT):
-    """One label as a PIL image (for the GUI preview), or None when the
-    optional pypdfium2 dependency isn't installed."""
-    try:
-        import pypdfium2
-    except ImportError:
-        return None
+    """One label as a PIL image, for the preview in the window."""
     layouts.register_fonts()
     page_w, page_h = A4[0], A4[1] / 2
     buffer = io.BytesIO()

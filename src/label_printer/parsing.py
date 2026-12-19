@@ -9,6 +9,7 @@ import csv
 import io
 import re
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 from .model import COL_NAVN, COL_PRIS, COL_STK, COL_VARENR, COL_VEJL, MIN_COLS, Label
 
@@ -68,7 +69,38 @@ def format_dkk(value: int | None) -> str:
 
 def parse_paste(text: str, per_stk: bool = False) -> list[Label]:
     """Parse tab-separated rows as copied from Google Sheets."""
-    return parse_rows(csv.reader(io.StringIO(text.strip("\r\n")), delimiter="\t"), per_stk)
+    return parse_rows(_split(text), per_stk)
+
+
+def _split(text: str) -> list[list[str]]:
+    return list(csv.reader(io.StringIO(text.strip("\r\n")), delimiter="\t"))
+
+
+@dataclass
+class PastedRows:
+    rows: list[list[str]]  # the items, each with at least MIN_COLS cells
+    headings: list[str]  # what was left out, such as a batch's name
+    too_narrow: bool  # the selection didn't reach the price
+
+
+def read_rows(text: str) -> PastedRows:
+    """The item rows in text copied from the sheet, as they are there. Empty
+    rows, the column names and headings are left out."""
+    rows = [[cell.strip() for cell in row] for row in _split(text)]
+    width = max(map(len, rows), default=0)
+    rows = [row + [""] * (MIN_COLS - len(row)) for row in rows if any(row)]
+    items = [row for row in rows if not is_heading(row) and not _is_column_names(row)]
+    return PastedRows(items, [row[0] for row in rows if is_heading(row)], bool(items) and width < MIN_COLS)
+
+
+def is_heading(row: list[str]) -> bool:
+    """Text in column A and nothing else, as Label Miner writes the batch's
+    name above its rows."""
+    return bool(row) and bool(row[0].strip()) and not any(cell.strip() for cell in row[1:])
+
+
+def _is_column_names(row: list[str]) -> bool:
+    return row[0].strip().lower() == "varenummer"
 
 
 def parse_rows(rows: Iterable[list], per_stk: bool = False) -> list[Label]:
@@ -82,8 +114,8 @@ def parse_rows(rows: Iterable[list], per_stk: bool = False) -> list[Label]:
         row = ["" if cell is None else str(cell) for cell in row]
         if not any(cell.strip() for cell in row):
             continue
-        if row[0].strip().lower() == "varenummer":
-            continue  # the header row was copied too
+        if _is_column_names(row):
+            continue
         problems = []
         if len(row) < MIN_COLS:
             problems.append("for få kolonner (start markeringen i kolonne A)")

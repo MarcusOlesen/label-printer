@@ -1,31 +1,28 @@
-# Builds Label Printer end to end:
-#   manual -> dist\Label-Printer\ -> build\installer\Label-Printer-Setup.exe
+# Builds Label Printer for Windows:
+#   dist\Label-Printer\ -> build\installer\Label-Printer-Setup.exe
 #
 # Run from anywhere:  powershell -File packaging\build.ps1
-# One-time setup:     pip install -e .[build]
+# One-time setup:     pip install -e .[build] -c requirements.txt
 #                     winget install --id JRSoftware.InnoSetup -e
+#
+# The manual is built on its own, when the program has changed (it takes
+# screenshots):      python docs\manual\make_manual.py
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
+$version = python -c "import sys; sys.path.insert(0, 'src'); import label_printer; print(label_printer.__version__)"
+if ($LASTEXITCODE -ne 0) { throw "Could not read the version" }
 
-Write-Host "1/3  Manual (screenshots + PDF)..." -ForegroundColor Cyan
-# Opens the app for ~15 seconds to take screenshots; don't touch the window.
-python docs\manual\make_manual.py
-if ($LASTEXITCODE -ne 0) {
-    Write-Warning "Screenshots failed - building the manual from the previous screenshots"
-    python docs\manual\make_manual.py --no-shots
-    if ($LASTEXITCODE -ne 0) { throw "Manual failed" }
-}
-
-Write-Host "2/3  PyInstaller..." -ForegroundColor Cyan
+Write-Host "1/2  PyInstaller ($version)..." -ForegroundColor Cyan
 python -m PyInstaller packaging\Label-Printer.spec --noconfirm --clean --workpath build\pyinstaller
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
-Write-Host "3/3  Inno Setup..." -ForegroundColor Cyan
-$iscc = Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"
-if (-not (Test-Path $iscc)) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
-& $iscc packaging\installer.iss
+Write-Host "2/2  Inno Setup..." -ForegroundColor Cyan
+$iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw "Inno Setup 6 is not installed" }
+& $iscc /Qp "/DMyAppVersion=$version" packaging\installer.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 
 Write-Host "Done: build\installer\Label-Printer-Setup.exe" -ForegroundColor Green

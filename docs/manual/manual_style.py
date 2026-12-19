@@ -70,7 +70,7 @@ def _register_fonts():
     for name, file in (("UI", "segoeui.ttf"), ("UI-B", "segoeuib.ttf"), ("UI-I", "segoeuii.ttf")):
         pdfmetrics.registerFont(TTFont(name, str(fonts / file)))
     pdfmetrics.registerFontFamily("UI", normal="UI", bold="UI-B", italic="UI-I", boldItalic="UI-B")
-    pdfmetrics.registerFont(TTFont("Sym", str(fonts / "seguisym.ttf")))  # has the ✓
+    pdfmetrics.registerFont(TTFont("Sym", str(fonts / "seguisym.ttf")))  # see SYMBOLS
 
 
 _register_fonts()
@@ -125,18 +125,32 @@ def section(title, key, kicker=None, lead=None):
     out.append(h)
     out.append(Spacer(1, 4))
     if lead:
-        out.append(Paragraph(lead, LEAD))
+        out.append(p(lead, LEAD))  # p(): symbols such as ⚙ need their own font
     return out
 
 
+SYMBOLS = "✓✗⚠✕⚙⌘"  # not in Segoe UI; drawn with Segoe UI Symbol
+
+
 def p(text, style=BODY):
-    return Paragraph(text.replace("✓", '<font name="Sym">✓</font>'), style)
+    for symbol in SYMBOLS:
+        text = text.replace(symbol, f'<font name="Sym">{symbol}</font>')
+    return Paragraph(text, style)
 
 
 def picture(name, width):
-    path = SHOTS / f"{name}.png"
-    w, h = PILImage.open(path).size
-    img = Image(str(path), width=width, height=width * h / w)
+    """A screenshot, embedded as a high-quality JPEG: the review window's
+    shots contain photos, which as PNG would make the PDF several times
+    larger."""
+    png = SHOTS / f"{name}.png"
+    jpg = SHOTS / "jpg" / f"{name}.jpg"
+    if not jpg.exists() or jpg.stat().st_mtime < png.stat().st_mtime:
+        jpg.parent.mkdir(exist_ok=True)
+        image = PILImage.open(png).convert("RGB")
+        image.thumbnail((1600, 1600), PILImage.Resampling.LANCZOS)
+        image.save(jpg, quality=90, optimize=True)
+    w, h = PILImage.open(jpg).size
+    img = Image(str(jpg), width=width, height=width * h / w)
     img.hAlign = "LEFT"
     return img
 
