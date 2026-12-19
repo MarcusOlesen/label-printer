@@ -32,7 +32,7 @@ def check(program: Path, timeout: float) -> str:
         try:
             result = subprocess.run(
                 [program, "--check", pdf],
-                env={**os.environ, "APPDATA": folder, "HOME": folder},  # Windows, Mac
+                env={**os.environ, "APPDATA": folder},  # used on a Mac too, see system.data_dir
                 timeout=timeout,
             )
         except subprocess.TimeoutExpired:
@@ -62,6 +62,8 @@ def main():
     args = parser.parse_args()
     problem = check(args.program.resolve(), args.timeout)
     print(f"FAILED: {problem}" if problem else "OK")
+    if problem and os.environ.get("GITHUB_ACTIONS"):  # also on the run's page
+        print("::error::" + problem.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
     sys.exit(bool(problem))
 
 
